@@ -4,6 +4,31 @@ import type { Register } from 'claude-code'
 const picked = atom({ plugin: 'plugin-picker', key: 'picked' } as const, [], { shape: 'picked-1' })
 const isMin = atom({ plugin: 'plugin-picker', key: 'isMin' } as const, true)
 const isHidden = atom({ plugin: 'plugin-picker', key: 'isHidden' } as const, false)
+const scrollRow = atom({ plugin: 'plugin-picker', key: 'scrollRow' } as const, 0)
+
+const VISIBLE = 2 // rows of chips shown at once in the expanded list
+
+// shortcut: chips are packed into rows by an estimated pixel width (about 700), not the real one.
+const rowsOf = (l: string[]) => {
+  const out: string[][] = [[]]
+  let w = 0
+  for (const n of l) {
+    const c = n.length * 5.2 + 48
+    if (w + c > 700 && out[out.length - 1].length) {
+      out.push([])
+      w = 0
+    }
+    out[out.length - 1].push(n)
+    w += c
+  }
+  return out
+}
+
+let rowCount = 0 // rows of chips as last drawn, for clamping the scroll
+
+function scrollBy($: Parameters<typeof update>[0], by: number) {
+  return update($, scrollRow, o => Math.min(Math.max(o + by, 0), Math.max(rowCount - VISIBLE, 0)))
+}
 
 export const register: Register = on => {
   let names: string[] | undefined
@@ -25,6 +50,13 @@ export const register: Register = on => {
     return next({ ...e, text: `[Use these plugins/skills for this request: ${ticked.join(', ')}]\n${e.text}` })
   })
 
+  // Our own window of rows moves by the ▲ ▼ buttons, and by the wheel where the band sends one.
+  on('ui.scroll', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if ((await read($, isMin)) || rowCount <= VISIBLE) return next(e)
+    await scrollBy($, e.by)
+    return {}
+  })
+
   // A row above the prompt, like the ponytail band: one chip per plugin.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey || (await read($, isHidden))) return next(e)
@@ -42,23 +74,37 @@ export const register: Register = on => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const isCollapsed = await read($, isMin)
     const toggle = (n: string) => update($, picked, l => (l.includes(n) ? l.filter(x => x !== n) : [...l, n]))
-    const chips = (isCollapsed ? ticked : names).map(n => (
+    const chip = (n: string) => (
       <Button
         key={n}
         label={n}
         variant={ticked.includes(n) ? 'primary' : 'secondary'}
         onPress={() => toggle(n)}
       />
-    ))
+    )
+    const rows = rowsOf(names)
+    rowCount = rows.length
+    const top = Math.min(await read($, scrollRow), Math.max(rows.length - VISIBLE, 0))
+    const canScroll = rows.length > VISIBLE
     // shortcut: no icon element on this build, so glyphs stand in (open / closed eye, cross).
     return (
-      <Box flexDirection="column" marginBottom={1}>
+      // Glass card: rounded border with a faint translucent fill.
+      <Box
+        flexDirection="column"
+        marginBottom={1}
+        borderStyle="round"
+        borderColor="#ffffff33"
+        backgroundColor="#ffffff0d"
+        paddingX={1}
+      >
         <Box justifyContent="space-between" columnGap={1}>
-          {isCollapsed ? (
+          {isCollapsed && ticked.length === 0 ? (
+            <Text dimColor>No plugins picked. Press ⊖ to choose some.</Text>
+          ) : isCollapsed ? (
             // Minimized: no title, the ticked chips scroll in the bar itself.
             <Box overflowX="scroll" flexGrow={1}>
               <Box columnGap={1} marginTop={1} marginBottom={1}>
-                {chips}
+                {ticked.map(chip)}
               </Box>
             </Box>
           ) : (
@@ -70,13 +116,21 @@ export const register: Register = on => {
           </Box>
         </Box>
         {!isCollapsed && (
-          // Each chip carries its own bottom margin: rowGap is not honoured on wrapped rows here.
-          <Box flexWrap="wrap" columnGap={1} marginTop={2}>
-            {names.map(n => (
-              <Box key={n} marginBottom={2}>
-                {chips[names.indexOf(n)]}
+          <Box columnGap={1} marginTop={2} marginBottom={1}>
+            <Box flexDirection="column" flexGrow={1}>
+              {rows.slice(top, top + VISIBLE).map((r, i, shown) => (
+                // No margin under the last row, so the ▲ ▼ column is exactly as tall as the rows.
+                <Box key={top + i} columnGap={1} marginBottom={i < shown.length - 1 ? 2 : 0}>
+                  {r.map(chip)}
+                </Box>
+              ))}
+            </Box>
+            {canScroll && (
+              <Box flexDirection="column" justifyContent="space-between">
+                <Button key="up" label="▲" onPress={() => scrollBy($, -1)} />
+                <Button key="down" label="▼" onPress={() => scrollBy($, 1)} />
               </Box>
-            ))}
+            )}
           </Box>
         )}
       </Box>

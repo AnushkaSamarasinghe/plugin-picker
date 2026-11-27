@@ -105,18 +105,20 @@ export const register: Register = on => {
     const ticked = await read($, picked)
     const { Box, Text, Button } = $.ui.resolve(e)
     const isCollapsed = await read($, isMin)
+    // VS Code draws a vertical cell as a full line, has a narrower real width, and shows primary and
+    // secondary buttons alike: it gets plain wrapping chips, tight rows, and a tick for the picked ones.
+    const vs = e.surface === 'vscode'
     const toggle = (n: string) => update($, picked, l => (l.includes(n) ? l.filter(x => x !== n) : [...l, n]))
     const chip = (n: string) => (
       <Button
         key={n}
-        label={n}
+        label={vs && ticked.includes(n) ? `✓ ${n}` : n}
         variant={ticked.includes(n) ? 'primary' : 'secondary'}
+        dimColor={vs && !ticked.includes(n)}
         onPress={() => toggle(n)}
       />
     )
     const rows = rowsOf(names)
-    // VS Code draws a vertical cell as a full line and has a narrower, real width: it gets plain wrapping chips.
-    const vs = e.surface === 'vscode'
     rowCount = vs ? 0 : rows.length
     const top = Math.min(await read($, scrollRow), Math.max(rows.length - VISIBLE, 0))
     const canScroll = !vs && rows.length > VISIBLE
@@ -137,7 +139,7 @@ export const register: Register = on => {
           ) : isCollapsed ? (
             // Minimized: no title, the ticked chips scroll in the bar itself.
             vs ? (
-              <Box flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={0} columnGap={1} rowGap={1}>
+              <Box flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={0} columnGap={1} marginTop={1} marginBottom={1}>
                 {ticked.map(chip)}
               </Box>
             ) : (
@@ -157,7 +159,7 @@ export const register: Register = on => {
           </Box>
         </Box>
         {!isCollapsed && vs && (
-          <Box flexWrap="wrap" columnGap={1} rowGap={1} marginTop={1}>
+          <Box flexWrap="wrap" columnGap={1} marginBottom={1}>
             {names.map(chip)}
           </Box>
         )}

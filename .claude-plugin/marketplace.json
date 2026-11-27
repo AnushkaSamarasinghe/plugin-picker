@@ -1,0 +1,5 @@
+{
+  "name": "plugin-picker",
+  "owner": { "name": "plugin-picker" },
+  "plugins": [{ "name": "plugin-picker", "source": "./" }]
+}

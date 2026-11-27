@@ -13,16 +13,16 @@ It cannot enable or disable plugins in the app. It only tells Claude which ones 
 In a terminal Claude Code session:
 
 ```
-/plugin install plugin-picker --marketplace <owner>/<repo>
+/plugin install plugin-picker --marketplace AnushkaSamarasinghe/plugin-picker
 ```
 
 From a shell:
 
 ```
-claude plugin install plugin-picker --marketplace <owner>/<repo>
+claude plugin install plugin-picker --marketplace AnushkaSamarasinghe/plugin-picker
 ```
 
-In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `<owner>/<repo>`, then Add plugin.
+In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `AnushkaSamarasinghe/plugin-picker`, then Add plugin.
 
 Installed at the user scope, it loads at the start of every chat.
 

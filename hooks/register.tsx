@@ -133,22 +133,17 @@ export const register: Register = on => {
         backgroundColor="#ffffff0d"
         paddingX={1}
       >
-        <Box justifyContent="space-between" columnGap={1}>
+        <Box flexDirection="row" flexWrap="nowrap" justifyContent="space-between" columnGap={1}>
           {isCollapsed && ticked.length === 0 ? (
             <Text dimColor>No plugins picked. Press ⊖ to choose some.</Text>
           ) : isCollapsed ? (
             // Minimized: no title, the ticked chips scroll in the bar itself.
-            vs ? (
-              <Box flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={0} columnGap={1} marginTop={1} marginBottom={1}>
+            // minWidth 0 lets the bar shrink to the space left, so the buttons stay on its right in VS Code too.
+            <Box overflowX="scroll" flexGrow={1} flexShrink={1} minWidth={0}>
+              <Box columnGap={1} marginTop={1} marginBottom={1} flexShrink={0}>
                 {ticked.map(chip)}
               </Box>
-            ) : (
-              <Box overflowX="scroll" flexGrow={1}>
-                <Box columnGap={1} marginTop={1} marginBottom={1}>
-                  {ticked.map(chip)}
-                </Box>
-              </Box>
-            )
+            </Box>
           ) : (
             <Text dimColor>Plugins ({ticked.length} on)</Text>
           )}

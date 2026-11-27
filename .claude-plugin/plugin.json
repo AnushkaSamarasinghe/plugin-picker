@@ -1,1 +1,1 @@
-{ "name": "plugin-picker", "version": "0.1.2", "description": "Chips above the prompt: tick plugins, and the next prompts tell Claude to use them.", "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "plugin-picker", "version": "0.1.3", "description": "Chips above the prompt: tick plugins, and the next prompts tell Claude to use them.", "license": "MIT", "types": "./types/index.d.ts" }

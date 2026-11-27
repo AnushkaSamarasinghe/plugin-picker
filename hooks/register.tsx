@@ -115,9 +115,11 @@ export const register: Register = on => {
       />
     )
     const rows = rowsOf(names)
-    rowCount = rows.length
+    // VS Code draws a vertical cell as a full line and has a narrower, real width: it gets plain wrapping chips.
+    const vs = e.surface === 'vscode'
+    rowCount = vs ? 0 : rows.length
     const top = Math.min(await read($, scrollRow), Math.max(rows.length - VISIBLE, 0))
-    const canScroll = rows.length > VISIBLE
+    const canScroll = !vs && rows.length > VISIBLE
     // shortcut: no icon element on this build, so glyphs stand in (open / closed eye, cross).
     return (
       // Glass card: rounded border with a faint translucent fill.
@@ -134,21 +136,32 @@ export const register: Register = on => {
             <Text dimColor>No plugins picked. Press ⊖ to choose some.</Text>
           ) : isCollapsed ? (
             // Minimized: no title, the ticked chips scroll in the bar itself.
-            <Box overflowX="scroll" flexGrow={1}>
-              <Box columnGap={1} marginTop={1} marginBottom={1}>
+            vs ? (
+              <Box flexWrap="wrap" flexGrow={1} flexShrink={1} minWidth={0} columnGap={1} rowGap={1}>
                 {ticked.map(chip)}
               </Box>
-            </Box>
+            ) : (
+              <Box overflowX="scroll" flexGrow={1}>
+                <Box columnGap={1} marginTop={1} marginBottom={1}>
+                  {ticked.map(chip)}
+                </Box>
+              </Box>
+            )
           ) : (
             <Text dimColor>Plugins ({ticked.length} on)</Text>
           )}
-          <Box gap={1}>
+          <Box gap={1} flexShrink={0}>
             {canUpdate && <Button key="update" label="update" variant="primary" onPress={() => runUpdate($)} />}
             <Button key="details" label={isCollapsed ? '⊖' : '◉'} onPress={() => update($, isMin, c => !c)} />
             <Button key="hide" label="✕" onPress={() => update($, isHidden, () => true)} />
           </Box>
         </Box>
-        {!isCollapsed && (
+        {!isCollapsed && vs && (
+          <Box flexWrap="wrap" columnGap={1} rowGap={1} marginTop={1}>
+            {names.map(chip)}
+          </Box>
+        )}
+        {!isCollapsed && !vs && (
           <Box columnGap={1} marginTop={2} marginBottom={1}>
             <Box flexDirection="column" flexGrow={1}>
               {rows.slice(top, top + VISIBLE).map((r, i, shown) => (

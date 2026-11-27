@@ -151,7 +151,7 @@ export const register: Register = on => {
             <Text dimColor>Plugins ({ticked.length} on)</Text>
           )}
           <Box gap={1} flexShrink={0}>
-            {canUpdate && <Button key="update" label="update" variant="primary" onPress={() => runUpdate($)} />}
+            {canUpdate && <Button key="update" label="↻" variant="primary" onPress={() => runUpdate($)} />}
             <Button key="details" label={isCollapsed ? '⊖' : '◉'} onPress={() => update($, isMin, c => !c)} />
             <Button key="hide" label="✕" onPress={() => update($, isHidden, () => true)} />
           </Box>
